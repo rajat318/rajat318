@@ -1,0 +1,36 @@
+name: Update manga profile illustrations
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 0 * * *'
+  push:
+    paths:
+      - '.github/workflows/manga-profile.yml'
+      - 'scripts/**'
+permissions:
+  contents: write
+concurrency:
+  group: manga-profile-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draw the 3D contribution city
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/city.py "$GITHUB_REPOSITORY_OWNER" assets/city.svg --accent "#3de0ff"
+      - name: Draw the contribution aquarium
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/fish.py "$GITHUB_REPOSITORY_OWNER" assets/aquarium.svg --accent "#3de0ff"
+      - name: Save updated illustrations
+        run: |
+          git add assets/city.svg assets/aquarium.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh contribution illustrations"
+          git push
